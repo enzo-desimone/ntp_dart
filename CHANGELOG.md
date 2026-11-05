@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.2
+- Improved package description, `pub.dev` topics (`datetime`), comparison documentation, and dev dependencies.
+
 ## 1.5.1
 - Fixed License badge markdown link syntax in `README.md`.
 

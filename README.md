@@ -4,35 +4,49 @@
 
 <img src="https://raw.githubusercontent.com/enzo-desimone/ntp_dart/master/example/ntp-dart.webp" alt="NTP Dart" width="400" style="border-radius: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);" />
 
-**The Reliable Cross-Platform Time Synchronization Plugin for Flutter & Dart**
+**The Reliable Cross-Platform Time Synchronization (NTP / SNTP) Plugin for Flutter & Dart**
 
 [![Pub Version](https://img.shields.io/pub/v/ntp_dart?style=flat-square&logo=dart&color=0175C2)](https://pub.dev/packages/ntp_dart)
+[![Pub Monthly Downloads](https://img.shields.io/pub/dm/ntp_dart?style=flat-square&logo=dart&color=0175C2)](https://pub.dev/packages/ntp_dart)
 [![Pub Likes](https://img.shields.io/pub/likes/ntp_dart?style=flat-square&logo=flutter&color=02569B)](https://pub.dev/packages/ntp_dart)
 [![Pub Points](https://img.shields.io/pub/points/ntp_dart?style=flat-square&logo=dart&color=0175C2)](https://pub.dev/packages/ntp_dart/score)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](https://pub.dev/packages/ntp_dart/license)
-
 
 </div>
 
 ---
 
-**NTP Dart** guarantees your application has access to **accurate UTC time**, regardless of local device settings. It seamlessly handles both cross-platform differences and network conditions to deliver highly reliable time data.
+**NTP Dart** guarantees your application has access to **accurate, tamper-proof UTC and local time**, regardless of device clock settings. It seamlessly handles cross-platform differences (UDP on Mobile/Desktop/Server, HTTP on Web/WASM) and unstable networks to deliver reliable time synchronization.
 
-### 🚀 Why choose ntp_dart?
+### 🚀 Why choose `ntp_dart`?
 
-- **🛠 Cross-Platform & Zero Conflicts:** Native UDP NTP on **Mobile/Desktop**, HTTP fallback on **Web** with **zero `intl` dependency** (never conflicts with `flutter_localizations`).
+- **🛠 Cross-Platform & Zero Conflicts:** Native UDP NTP/SNTP on **Mobile/Desktop/Server**, HTTP fallback on **Web & WASM** with **zero `intl` dependency** (never conflicts with `flutter_localizations`).
 - **⚡ Extremely Accurate:** High-precision **microsecond precision** integer math, Monotonic RTT Latency Compensation, and **Multi-Sample Burst Filtering** (`samples: N`).
 - **📊 Full RFC 5905 Telemetry:** Query complete `NtpResponse` diagnostics (`offset`, `roundTripDelay`, `stratum`, `leapIndicator`, `referenceId`, `rootDelay`, `rootDispersion`).
-- **🛡 Robust & Secure:** Origin Timestamp anti-spoofing, Kiss-o'-Death detection, Stratum & Leap checks, Year 2036 Era 1 rollover, plus reactive **Monotonic Clock Anti-Tamper** detection (`onClockTampered` / `isTampered`).
+- **🛡 Robust & Anti-Tamper:** Origin Timestamp anti-spoofing, Kiss-o'-Death detection, Stratum & Leap checks, Year 2036 Era 1 rollover, plus reactive **Monotonic Clock Anti-Tamper** detection (`onClockTampered` / `isTampered`).
 - **🔋 Offline-First & Resilient:** Offset-based cache with multi-server automatic failover (`fallbackServers`), offline retry cooldowns, and cold-boot cache hydration (`restoreCache`).
 - **⏱️ Reactive Clock Stream:** Built-in `AccurateTime.stream()` for live clocks, auctions, and TOTP timers.
 
 ---
 
+## ⚖️ `ntp_dart` vs Legacy `ntp` Packages
+
+| Capability | `ntp_dart` | Legacy `ntp` Package | Device `DateTime.now()` |
+|:-----------|:----------:|:--------------------:|:-----------------------:|
+| **Android, iOS, macOS, Windows, Linux** | ✅ | ✅ | ✅ |
+| **Web & WASM Support** | ✅ | ❌ (Throws `SocketException`) | ✅ |
+| **Zero `intl` Version Conflicts** | ✅ | ❌ | ✅ |
+| **Built-in Offset Cache & Auto-Sync (`AccurateTime`)** | ✅ | ❌ (Manual) | ❌ |
+| **System Clock Tamper Detection (`onClockTampered`)** | ✅ | ❌ | ❌ (Easily spoofed) |
+| **Multi-Server Failover & Lowest-RTT Filtering** | ✅ | ❌ | ❌ |
+| **RFC 5905 Anti-Spoofing & Year 2036 Rollover** | ✅ | ❌ | ❌ |
+
+---
+
 ## 📱 Platform Support
 
-| Feature | Android | iOS | macOS | Windows | Linux | Web |
-|:-------:|:-------:|:---:|:-----:|:-------:|:-----:|:---:|
+| Feature | Android | iOS | macOS | Windows | Linux | Web / WASM |
+|:-------:|:-------:|:---:|:-----:|:-------:|:-----:|:----------:|
 | **Support** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ---
@@ -43,7 +57,7 @@ Add the dependency to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  ntp_dart: ^1.5.1
+  ntp_dart: ^1.5.2
 ```
 
 Run installation:
