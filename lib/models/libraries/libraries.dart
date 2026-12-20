@@ -1,5 +1,11 @@
-/// Platform-specific NTP client exports (UDP on IO, HTTP on Web/WASM).
+/// Former location of the platform clients.
+///
+/// Kept so that imports written for versions before 1.6.0 keep compiling.
+@Deprecated(
+  'Import package:ntp_dart/ntp_dart.dart instead. '
+  'This library will be removed in 2.0.0.',
+)
 library;
 
-export 'ntp_base.dart';
-export 'ntp_io.dart' if (dart.library.js_interop) 'ntp_web.dart';
+export 'package:ntp_dart/src/clients/ntp_base.dart';
+export 'package:ntp_dart/src/clients/ntp_client.dart';

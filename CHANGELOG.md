@@ -1,5 +1,69 @@
 # Changelog
 
+## 1.6.0
+
+A reliability release: it fixes the bugs found in a full audit of the package, reworks clock change detection, and reorganizes the code. No code change is required to upgrade, but a few behaviours are different: see **Behaviour changes** below.
+
+### Fixed
+
+- **Web: the default endpoint did not work in browsers.** `postman-echo.com/time/now` sends no CORS headers, so every request was blocked, `NtpClient().now()` threw, and `AccurateTime.now()` silently returned the device time. The default is now the Cloudflare trace endpoint (`https://www.cloudflare.com/cdn-cgi/trace`), which allows cross-origin requests.
+- **Web: failover queried the same URL several times.** `server` and `fallbackServers` are ignored on the web, so every "fallback" repeated the same HTTP request. Sources are now deduplicated by the endpoint they really query (new `NtpBase.endpoint`).
+- **Web: half a second of systematic lag.** HTTP time sources report whole seconds; the client now assumes the middle of that second (+500 ms), which keeps the error within ± 0.5 s. Sub-second sources and custom `parseResponse` results are used unchanged.
+- **Web: the built-in parser accepted garbage.** A bare Unix timestamp such as `1760428800` was read as the year 176049. Unix timestamps (seconds or milliseconds) are now supported, ISO-8601 is validated strictly, and an ISO-8601 time without zone is read as UTC instead of device-local time.
+- **`restoreCache()` defeated tamper protection.** A restored offset was treated as freshly synchronized for the whole `syncInterval`, so a clock changed while the app was closed went unnoticed for up to an hour. It is now provisional: `nowSync()` uses it at once, but the first `now()` still verifies it on the network. Passing the real `syncTime` no longer raises a false tamper alarm.
+- **False tamper alarms after device sleep.** On Android and Linux the monotonic clock stops while the device is suspended, which looked exactly like a clock moved forward. A divergence in that direction is now confirmed by the next synchronization before anything is reported (see **Clock change detection**).
+- **`onClockTampered` fired on every read.** A single clock jump produced one event per call to `now()`/`nowSync()` (one per tick with `stream()`). Each change is now emitted exactly once.
+- **`AccurateTime.query()` crashed** with `Null check operator used on a null value` when `clearCache()` was called during the synchronization. `now()` and `query()` now use the measurement they awaited even if the cache was cleared meanwhile.
+- **`allowFallback: false` was ignored during the retry cooldown**: `now()` returned the device time instead of throwing. It now throws an `NtpException` whose `cause` is the last synchronization error.
+- **Request deduplication broke after `clearCache()`**: a discarded synchronization cleared the in-flight marker of the one started after it, allowing duplicate concurrent requests.
+- **A multi-sample burst multiplied timeouts and ignored Kiss-o'-Death.** With `samples: N` an unreachable server cost N timeouts, and the client kept sending after a `DENY`/`RATE` reply, against RFC 5905. The burst now ends at the first failed sample: the error is rethrown if it was the first one, otherwise the best sample collected so far is returned.
+- **`cachedOffset` became `Duration.zero` after a failed first sync**, making "never synchronized" indistinguishable from "no offset". It now stays `null`.
+- **`NtpBase.query()` ignored `samples`** although it was documented.
+- **`writeNtpTimestamp` was one second off** for instants before 1970.
+- **`pubspec.yaml` declared Dart `>=3.1.2`** while the `http ^1.6.0` dependency already required 3.4. The constraint is now `^3.4.0`.
+
+### Clock change detection
+
+- The cache is anchored to a monotonic clock at every synchronization and both clocks are compared on every read.
+- **Backward changes are proven and corrected locally.** A monotonic clock never runs ahead of real time, so a device clock found behind it was certainly changed: the time stays correct without any network access, `isTampered` becomes `true` until the next sync, and `onClockTampered` emits on the first read.
+- **Forward changes are confirmed by the next synchronization.** They are indistinguishable from a device suspension until the server is asked again; `onClockTampered` then emits only if the offset really moved. While offline such a change stays undetected: use `now(allowFallback: false)` or `isSynchronized` when that matters.
+- `onClockTampered` now carries the amount the clock moved (positive = forward, negative = backward).
+- The 2-second tolerance now grows by 0.05% of the time elapsed since the last sync, so the natural drift between the two clocks over a long `syncInterval` is not mistaken for a change.
+- **New `AccurateTime.isSynchronized`**: `true` when the returned time is backed by a network sync that is fresh and consistent with the device clocks.
+
+### Added
+
+- **`AccurateTime.configure()`** sets the servers, port, timeout, samples, sync interval, retry cooldown, and the web `apiUrl`/`parseResponse` once for every call. Per-call arguments still override it. `customFallbackServers` accepts raw hostnames, which `fallbackServers` could not.
+- **Typed exceptions**: `NtpException` (with `message` and `cause`), `NtpTimeoutException` (also a `TimeoutException`, on every platform including DNS timeouts), and `NtpKissOfDeathException` (with the kiss `code`). They all implement `Exception`, so existing handlers keep working.
+- **Stronger anti-spoofing on UDP**: the request carries a random 64-bit nonce instead of the local time plus 8 random bits (which also stops leaking the device clock), replies are accepted only from the address and port that were queried, and only server-mode packets are accepted.
+- **IPv6 fallback**: when the IPv4 address of a host cannot be used from the current network, the client tries its IPv6 address. Timeouts are never multiplied.
+- **`NtpResponse.copyWith()`**, value equality, and `hashCode`.
+- **`NtpServer.host`**, `AccurateTime.syncInterval` and `AccurateTime.retryCooldown` setters (negative durations are rejected), `samples` on `nowSync()`, and `samples`/`fallbackServers` on `stream()`.
+- **`apiUrl` can be used without `parseResponse`**: the response is then read by the built-in parser.
+
+### Behaviour changes
+
+- `AccurateTime.cachedOffset` is `null`, not `Duration.zero`, until an offset is measured or restored.
+- `restoreCache()` leaves `isSynchronized` at `false` and `lastSyncTime` at the given `syncTime` (or `null`).
+- `isTampered` reports proven backward changes only; a forward divergence turns `isSynchronized` to `false` instead.
+- `now()` returns a fresh cache immediately instead of waiting for a synchronization started by another call.
+- `NtpResponse.stratum` defaults to `0` (unspecified) and is `0` on the web and for a restored cache; it was a made-up `1`.
+- On the web the default source is Cloudflare trace.
+- Dart 3.4 is the minimum SDK.
+
+### Deprecated
+
+- `NtpServer.url`: it is a hostname, use `NtpServer.host`.
+- `AccurateTime.lastSyncTimeOrNull`: it never returned `null`, use `lastSyncTime`.
+- The `package:ntp_dart/models/...` libraries: import `package:ntp_dart/ntp_dart.dart`. The old paths still work and will be removed in 2.0.0.
+- `AccurateTime.ntpClientFactory` and the static packet/parsing helpers of `NtpClient` are now marked `@visibleForTesting`. `NtpClient.buildNtpPacket()` ignores its argument, since the request no longer carries the local time.
+
+### Internal
+
+- Sources moved to `lib/src/`. The protocol logic is now made of pure functions (`ntp_packet.dart`, `http_time_parser.dart`) tested without sockets, and the best-of-N sampling loop is shared by the UDP client, the HTTP client, and `NtpBase`.
+- The test suite was split by area and grew from 45 to 127 tests. `AccurateTime` is tested against simulated clocks, so clock changes, suspensions, and expirations are deterministic.
+- The example and the README were rewritten to match the behaviour above.
+
 ## 1.5.2
 - Improved package description, `pub.dev` topics (`datetime`), comparison documentation, and dev dependencies.
 

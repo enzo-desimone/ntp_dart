@@ -1,6 +1,10 @@
-/// Core models and synchronization utilities for `ntp_dart`.
+/// Former entry point of the models.
+///
+/// Kept so that imports written for versions before 1.6.0 keep compiling.
+@Deprecated(
+  'Import package:ntp_dart/ntp_dart.dart instead. '
+  'This library will be removed in 2.0.0.',
+)
 library;
 
-export 'accurate_time.dart';
-export 'libraries/libraries.dart';
-export 'ntp_response.dart';
+export 'package:ntp_dart/ntp_dart.dart';

@@ -1,157 +1,141 @@
 // ignore_for_file: avoid_print
 import 'dart:async';
-import 'dart:convert';
+
 import 'package:ntp_dart/ntp_dart.dart';
 
+/// `true` when compiled for the web, where the time comes from an HTTP
+/// endpoint instead of an NTP server.
+const bool _isWeb = bool.fromEnvironment('dart.library.js_interop');
+
 Future<void> main() async {
-  _printHeader('⏱️  NTP DART EXAMPLE');
-  print('Local System Time: ${DateTime.now()}');
-  print('Local UTC Time:    ${DateTime.now().toUtc()}');
+  _printHeader('NTP DART EXAMPLE');
+  print('Device time: ${DateTime.now()}');
 
-  await _runDirectNtpFetch();
-  await _runAccurateTimeDemo();
-  await _runFlexibleConfigurationDemo();
-  await _runCustomWebApi();
-  await _runTimezoneCheck();
+  await _directQuery();
+  await _cachedTime();
+  await _failoverAndStrictMode();
+  await _clockChangesAndStream();
+  await _offlineStartup();
 
-  _printHeader('🏁  Example Completed');
+  _printHeader('Example completed');
 }
 
-/// 1. Direct NTP Fetch
-Future<void> _runDirectNtpFetch() async {
-  _printSection('1. Direct NTP Fetch');
-  print('Fetching time from default NTP server...');
+/// 1. One-off query, with the full telemetry of the measurement.
+Future<void> _directQuery() async {
+  _printSection('1. Direct query');
   try {
-    final now = await const NtpClient().now();
-    print('✅ NTP Time (Default): $now');
-  } catch (e) {
-    print('❌ NTP Fetch Error: $e');
+    // Three measurements; the one with the lowest round-trip delay is kept.
+    final response = await const NtpClient(isUtc: true).query(samples: 3);
+    print('Time:    ${response.dateTime}');
+    print('Offset:  ${response.offset.inMilliseconds} ms');
+    print('RTT:     ${response.roundTripDelay.inMilliseconds} ms');
+    print('Source:  ${response.server} (stratum ${response.stratum}, '
+        'ref ${response.referenceId})');
+  } on NtpKissOfDeathException catch (e) {
+    print('The server refused the request: ${e.code}');
+  } on NtpTimeoutException catch (e) {
+    print('No answer within ${e.duration}');
+  } on NtpException catch (e) {
+    print('Query failed: ${e.message}');
   }
 }
 
-/// 2. AccurateTime (Cached & Auto-Sync)
-Future<void> _runAccurateTimeDemo() async {
-  _printSection('2. AccurateTime (Cached & Auto-Sync)');
-  print('Initializing AccurateTime with 5s sync interval...');
+/// 2. Synchronize once, then read the time without touching the network.
+Future<void> _cachedTime() async {
+  _printSection('2. AccurateTime (cached)');
 
-  // Set a short interval to demonstrate re-syncing behavior
-  AccurateTime.setSyncInterval(const Duration(seconds: 5));
+  // Configure the sources once; every later call uses these settings.
+  AccurateTime.configure(
+    server: NtpServer.cloudflare,
+    fallbackServers: [NtpServer.google, NtpServer.apple],
+    samples: 3,
+    syncInterval: const Duration(minutes: 30),
+    // Web only: any CORS-enabled endpoint returning the current time.
+    apiUrl: _isWeb ? 'https://1.1.1.1/cdn-cgi/trace' : null,
+  );
 
-  // First call fetches from network and caches the computed offset
-  final accurateInitial = await AccurateTime.now();
-  print('✅ AccurateTime (Network First Sync): $accurateInitial');
-
-  // Verify synchronous access (uses cached offset immediately)
-  print('✅ AccurateTime (Cached Sync):        ${AccurateTime.nowSync()}');
-
-  // Inspect the cached offset and last sync timestamp
-  print('📊 Cached Offset:                    ${AccurateTime.cachedOffset}');
-  print('⏰ Last Sync Time:                   ${AccurateTime.lastSyncTime}');
-
-  print('\nWaiting for 6 seconds to trigger auto-resync...');
-  await Future<void>.delayed(const Duration(seconds: 6));
-
-  // Next call will trigger a background sync because cache has expired
-  final accurateResync = await AccurateTime.now();
-  print('✅ AccurateTime (Stale cache read):  $accurateResync');
+  final first = await AccurateTime.now(); // Synchronizes over the network.
+  final second = AccurateTime.nowSync(); // Served from the cache, instantly.
+  print('now():           $first');
+  print('nowSync():       $second');
+  print('Offset:          ${AccurateTime.cachedOffset}');
+  print('Synchronized:    ${AccurateTime.isSynchronized}');
+  print('Last sync:       ${AccurateTime.lastSyncTime}');
+  print('Answered by:     ${AccurateTime.lastSyncDetails?.server}');
 }
 
-/// 3. Flexible Configurations (NtpServer, forceRefresh, allowFallback)
-Future<void> _runFlexibleConfigurationDemo() async {
-  _printSection('3. Flexible Configurations & Fallbacks');
-
-  // Querying using Cloudflare with 3-sample RTT filtering and full telemetry
-  print('Querying Cloudflare NTP server with 3-sample burst filter...');
-  try {
-    final telemetry = await AccurateTime.query(
-      server: NtpServer.cloudflare,
-      fallbackServers: [NtpServer.google, NtpServer.apple],
-      samples: 3,
-      forceRefresh: true, // Bypasses the cache entirely
-    );
-    print('✅ Cloudflare Time: ${telemetry.dateTime}');
-    print('📊 Telemetry:       $telemetry');
-  } catch (e) {
-    print('❌ Cloudflare Fetch Error: $e');
-  }
-
-  // Graceful Fallback Handling Demo
-  print('\nSimulating network failure with a broken NTP server url...');
-  try {
-    // Calling with allowFallback: true (default) returns local device time instead of crashing
-    final fallbackTime = await AccurateTime.now(
-      customServer: 'broken.ntp.server.url',
-      forceRefresh: true,
-      allowFallback: true, // Will fallback to local system clock on error
-    );
-    print('✅ Fallback Time (Recovered gracefully): $fallbackTime');
-
-    // Calling with allowFallback: false propagates the exception
-    print('Querying again with allowFallback: false (expects error)...');
-    await AccurateTime.now(
-      customServer: 'broken.ntp.server.url',
-      forceRefresh: true,
-      allowFallback: false, // Will throw the exception
-    );
-  } catch (e) {
-    print('✅ Expected Error caught successfully: $e');
-  }
-
-  // Clear cache demo
-  print('\nClearing the cached offset...');
+/// 3. What happens when no server can be reached.
+Future<void> _failoverAndStrictMode() async {
+  _printSection('3. Failures: fallback vs strict mode');
   AccurateTime.clearCache();
-  print('📊 Cached Offset after clear:        ${AccurateTime.cachedOffset}');
-}
+  const unreachable = 'unreachable.invalid';
 
-/// 4. Custom Web API (Web Only Demo)
-Future<void> _runCustomWebApi() async {
-  _printSection('4. Custom Web API (Web-only features)');
-  print('Fetching time from WorldTimeAPI using custom parser...');
+  // Default: fall back to the device clock (plus the last known offset).
+  final fallback = await AccurateTime.now(
+    customServer: unreachable,
+    fallbackServers: [],
+    timeout: 2,
+  );
+  print('Fallback time:   $fallback');
+  print('Synchronized:    ${AccurateTime.isSynchronized}');
+
+  // Strict: only return a time that is backed by a real synchronization.
   try {
-    final customTime = await NtpClient(
-      apiUrl: 'https://worldtimeapi.org/api/timezone/Etc/UTC',
-      parseResponse: (response) {
-        final json = jsonDecode(response.body) as Map<String, dynamic>;
-        return DateTime.parse(json['utc_datetime'] as String);
-      },
-      timeout: 10,
-    ).now();
-    print('✅ Custom API Time:   $customTime');
-  } catch (e) {
-    print('❌ Custom API Error:  $e');
+    await AccurateTime.now(
+      customServer: unreachable,
+      fallbackServers: [],
+      timeout: 2,
+      allowFallback: false,
+    );
+  } on NtpException catch (e) {
+    print('Strict mode threw: ${e.message}');
   }
+
+  // Forget the failed attempt, and with it the retry cooldown.
+  AccurateTime.clearCache();
 }
 
-/// 5. Timezone Support
-Future<void> _runTimezoneCheck() async {
-  _printSection('5. Timezone Support');
-  print('Checking UTC vs Local time retrieval...');
-  try {
-    final utcTime = await const NtpClient(isUtc: true).now();
-    print('✅ NTP Time (UTC):   $utcTime\t(isUtc: ${utcTime.isUtc})');
+/// 4. A live clock, and a listener for changes of the device clock.
+Future<void> _clockChangesAndStream() async {
+  _printSection('4. Live stream and clock changes');
 
-    final localTime = await const NtpClient().now();
-    print('✅ NTP Time (Local): $localTime\t(isUtc: ${localTime.isUtc})');
+  final subscription = AccurateTime.onClockTampered.listen((change) {
+    final direction = change.isNegative ? 'back' : 'forward';
+    print('The device clock was moved $direction by ${change.abs()}');
+  });
 
-    print('\nChecking AccurateTime UTC vs Local...');
-    final accurateUtc = await AccurateTime.now(isUtc: true);
-    print(
-        '✅ AccurateTime (UTC):   $accurateUtc\t(isUtc: ${accurateUtc.isUtc})');
+  await AccurateTime.stream(interval: const Duration(seconds: 1), isUtc: true)
+      .take(3)
+      .forEach((tick) => print('Tick: $tick'));
 
-    final accurateLocal = await AccurateTime.now();
-    print(
-        '✅ AccurateTime (Local): $accurateLocal\t(isUtc: ${accurateLocal.isUtc})');
-  } catch (e) {
-    print('❌ Timezone Check Error: $e');
-  }
+  print('Tampered:        ${AccurateTime.isTampered}');
+  await subscription.cancel();
 }
 
-// --- Helpers ---
+/// 5. Start with a usable time before the first synchronization completes.
+Future<void> _offlineStartup() async {
+  _printSection('5. Offline startup');
+
+  // After a successful sync, persist the offset (SharedPreferences, ...).
+  final saved = AccurateTime.isSynchronized ? AccurateTime.cachedOffset : null;
+  print('Offset to persist: $saved');
+
+  // On the next launch, restore it before anything else.
+  AccurateTime.clearCache();
+  if (saved != null) {
+    AccurateTime.restoreCache(offset: saved);
+  }
+  print('Time at startup:  ${AccurateTime.nowSync()}');
+  // The restored offset is provisional until the network confirms it.
+  print('Synchronized:     ${AccurateTime.isSynchronized}');
+  await AccurateTime.now();
+  print('After first sync: ${AccurateTime.isSynchronized}');
+}
 
 void _printHeader(String title) {
   print('\n================================================================');
   print(title);
-  print('================================================================\n');
+  print('================================================================');
 }
 
 void _printSection(String title) {
