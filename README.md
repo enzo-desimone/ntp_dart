@@ -1,167 +1,187 @@
 # 🌐 NTP Dart
 
-<div align="center">
+<p align="center">
+  <img src="https://raw.githubusercontent.com/enzo-desimone/ntp_dart/master/example/ntp-dart.webp" alt="NTP Dart Preview" width="420" style="border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.12);" />
+</p>
 
-<img src="https://raw.githubusercontent.com/enzo-desimone/ntp_dart/master/example/ntp-dart.webp" alt="NTP Dart" width="400" style="border-radius: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);" />
-
-**The Reliable Cross-Platform Time Synchronization (NTP / SNTP) Plugin for Flutter & Dart**
-
-[![Pub Version](https://img.shields.io/pub/v/ntp_dart?style=flat-square&logo=dart&color=0175C2)](https://pub.dev/packages/ntp_dart)
-[![Pub Monthly Downloads](https://img.shields.io/pub/dm/ntp_dart?style=flat-square&logo=dart&color=0175C2)](https://pub.dev/packages/ntp_dart)
-[![Pub Likes](https://img.shields.io/pub/likes/ntp_dart?style=flat-square&logo=flutter&color=02569B)](https://pub.dev/packages/ntp_dart)
-[![Pub Points](https://img.shields.io/pub/points/ntp_dart?style=flat-square&logo=dart&color=0175C2)](https://pub.dev/packages/ntp_dart/score)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](https://pub.dev/packages/ntp_dart/license)
-
-</div>
+<p align="center">
+  <a href="https://pub.dev/packages/ntp_dart"><img src="https://img.shields.io/pub/v/ntp_dart?style=for-the-badge&logo=dart&color=0052CC" alt="Pub Version" /></a>
+  <a href="https://pub.dev/packages/ntp_dart/score"><img src="https://img.shields.io/pub/points/ntp_dart?style=for-the-badge&color=0052CC" alt="Pub Points" /></a>
+  <a href="https://pub.dev/packages/ntp_dart"><img src="https://img.shields.io/badge/Platforms-Android%20%7C%20iOS%20%7C%20Web%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-0052CC?style=for-the-badge" alt="Platform Support" /></a>
+  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-333333?style=for-the-badge" alt="License" /></a>
+</p>
 
 ---
 
-**NTP Dart** gives your application an **accurate UTC and local time that does not depend on the device clock settings**, and tells you when that clock is changed. It handles the cross-platform differences (UDP on Mobile/Desktop/Server, HTTP on Web/WASM) and unstable networks for you.
-
-### 🚀 Why choose `ntp_dart`?
-
-- **🛠 Cross-Platform & Zero Conflicts:** Native UDP NTP/SNTP on **Mobile/Desktop/Server**, HTTP on **Web & WASM** with **zero `intl` dependency** (never conflicts with `flutter_localizations`).
-- **⚡ Accurate:** Microsecond-precision integer math, monotonic round-trip latency compensation, and **Multi-Sample Burst Filtering** (`samples: N`) over UDP.
-- **📊 Full RFC 5905 Telemetry:** Query complete `NtpResponse` diagnostics (`offset`, `roundTripDelay`, `stratum`, `leapIndicator`, `referenceId`, `rootDelay`, `rootDispersion`).
-- **🛡 Robust & Tamper-Evident:** Random 64-bit request nonce and source-address check against spoofing, Kiss-o'-Death handling, Stratum & Leap checks, Year 2036 Era 1 rollover, plus **clock change detection** against a monotonic clock (`onClockTampered` / `isTampered` / `isSynchronized`).
-- **🔋 Offline-First & Resilient:** Offset-based cache with multi-server automatic failover (`fallbackServers`), retry cooldowns, and cold-boot cache hydration (`restoreCache`).
-- **⏱️ Reactive Clock Stream:** Built-in `AccurateTime.stream()` for live clocks, auctions, and TOTP timers.
-- **🧯 Typed Errors:** `NtpException`, `NtpTimeoutException`, and `NtpKissOfDeathException` instead of generic exceptions.
+**NTP Dart** is the complete **NTP / SNTP time synchronization client for Flutter and Dart** on **Android, iOS, Web (WASM), macOS, Windows, and Linux**. Get an **accurate UTC and local time that does not depend on the device clock**, over **UDP** on native platforms and **HTTP** on the web, with **offset caching**, **multi-server failover**, **lowest-RTT multi-sample filtering**, **full RFC 5905 telemetry**, a **live clock stream**, and **clock change (tamper) detection**. Pure Dart, zero `intl` dependency.
 
 ---
 
-## ⚖️ `ntp_dart` vs Legacy `ntp` Packages
+## 📑 Table of Contents
 
-| Capability | `ntp_dart` | Legacy `ntp` Package | Device `DateTime.now()` |
-|:-----------|:----------:|:--------------------:|:-----------------------:|
-| **Android, iOS, macOS, Windows, Linux** | ✅ | ✅ | ✅ |
-| **Web & WASM Support** | ✅ | ❌ (Throws `SocketException`) | ✅ |
-| **Zero `intl` Version Conflicts** | ✅ | ❌ | ✅ |
-| **Built-in Offset Cache & Auto-Sync (`AccurateTime`)** | ✅ | ❌ (Manual) | ❌ |
-| **System Clock Change Detection (`onClockTampered`)** | ✅ | ❌ | ❌ (Easily spoofed) |
-| **Multi-Server Failover & Lowest-RTT Filtering** | ✅ | ❌ | ❌ |
-| **RFC 5905 Anti-Spoofing & Year 2036 Rollover** | ✅ | ❌ | ❌ |
+- [✨ Features](#-features)
+- [📦 Installation](#-installation)
+- [🚀 Quick Start](#-quick-start)
+- [🎯 Direct NTP Query](#-direct-ntp-query)
+- [⚡ Cached Time with `AccurateTime`](#-cached-time-with-accuratetime)
+  - [1. Configure Once](#1-configure-once)
+  - [2. Async and Sync Reads](#2-async-and-sync-reads)
+  - [3. Failover Servers](#3-failover-servers)
+  - [4. Fallback vs Strict Mode](#4-fallback-vs-strict-mode)
+- [📊 Full NTP Telemetry](#-full-ntp-telemetry)
+- [⏰ Live Clock Stream](#-live-clock-stream)
+- [🚨 Clock Change Detection](#-clock-change-detection)
+- [🔋 Offline Startup](#-offline-startup)
+- [🌐 Web & WASM](#-web--wasm)
+- [🧯 Error Handling](#-error-handling)
+- [🔄 Migration Guide (v1.5.x ➔ v1.6.x)](#-migration-guide-v15x--v16x)
+- [📄 API Reference](#-api-reference)
+- [🆚 Platform & Feature Matrix](#-platform--feature-matrix)
+- [🏆 Comparison with Legacy `ntp` Packages](#-comparison-with-legacy-ntp-packages)
+- [❓ Frequently Asked Questions (FAQ)](#-frequently-asked-questions-faq)
+- [🤝 Contributing & License](#-contributing--license)
 
 ---
 
-## 📱 Platform Support
+## ✨ Features
 
-| | Android | iOS | macOS | Windows | Linux | Web / WASM |
-|:--|:-------:|:---:|:-----:|:-------:|:-----:|:----------:|
-| **Support** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Transport** | UDP | UDP | UDP | UDP | UDP | HTTP |
-| **Typical accuracy** | a few ms | a few ms | a few ms | a few ms | a few ms | ± 0.5 s |
-
-Browsers cannot open UDP sockets, so on the web the time is read from an HTTP endpoint. Those endpoints report whole seconds, which bounds the accuracy to about half a second ([details](#-web-specific-configuration)).
+- **⚡ One-Line Accurate Time**: `await AccurateTime.now()` synchronizes with an NTP server once, then answers from a cached offset. `AccurateTime.nowSync()` never waits for the network.
+- **🛠 Cross-Platform, Zero Conflicts**: Native UDP NTP/SNTP on **Mobile, Desktop, and Server**, HTTP on **Web & WASM**. Pure Dart with **no `intl` dependency**, so it never conflicts with `flutter_localizations`.
+- **🎯 Precise Measurements**: Microsecond integer math, monotonic round-trip latency compensation, and **multi-sample burst filtering** (`samples: N`) that keeps the lowest-delay measurement.
+- **📊 Full RFC 5905 Telemetry**: Inspect `offset`, `roundTripDelay`, `stratum`, `leapIndicator`, `referenceId`, `rootDelay`, and `rootDispersion` through `NtpResponse`.
+- **🚨 Clock Change Detection**: Every read is cross-checked against a monotonic clock. Backward changes are corrected on the spot, forward changes are confirmed by the next sync (`onClockTampered`, `isTampered`, `isSynchronized`).
+- **🔐 Hardened Protocol**: Random 64-bit request nonce, reply source check, Kiss-o'-Death handling, stratum and leap validation, and Year 2036 (NTP Era 1) rollover support.
+- **🔋 Offline-First & Resilient**: Automatic multi-server failover (`fallbackServers`), retry cooldown, and cold-start offset restore (`restoreCache`).
+- **⏰ Live Clock Stream**: `AccurateTime.stream()` drives clocks, auction countdowns, and TOTP timers.
+- **🧯 Typed Errors**: `NtpException`, `NtpTimeoutException`, and `NtpKissOfDeathException` instead of generic exceptions.
 
 ---
 
 ## 📦 Installation
 
-Add the dependency to your `pubspec.yaml`:
+Add `ntp_dart` to your Flutter or Dart project:
+
+```bash
+flutter pub add ntp_dart
+```
+
+Or add it directly to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
   ntp_dart: ^1.6.0
 ```
 
-Run installation:
-```bash
-flutter pub get
-```
-
-Import in your project:
-```dart
-import 'package:ntp_dart/ntp_dart.dart';
-```
-
 Requires Dart 3.4 or later.
 
 ---
 
-## 🛠 Usage
+## 🚀 Quick Start
 
-### 1️⃣ Direct Network Fetch
-Get the current time directly from the server. Ideal for one-off checks.
+### Step 1: Get the Accurate Time
+
+The first call contacts an NTP server (Google Public NTP by default) and caches the offset between the server and the device clock:
+
+```dart
+import 'package:ntp_dart/ntp_dart.dart';
+
+Future<void> main() async {
+  final DateTime now = await AccurateTime.now();               // Local time zone
+  final DateTime utc = await AccurateTime.now(isUtc: true);    // UTC
+
+  print('Accurate time: $now');
+}
+```
+
+### Step 2: Read It Anywhere, Instantly
+
+Later reads come from the cache. Inside widgets and `build` methods use the synchronous getter, which never waits for the network:
+
+```dart
+final DateTime now = AccurateTime.nowSync();
+```
+
+The cache is refreshed automatically every 60 minutes, and sooner if the device clock stops being consistent.
+
+---
+
+## 🎯 Direct NTP Query
+
+Use `NtpClient` for a one-off measurement without any cache:
 
 ```dart
 // Standard NTP fetch (pool.ntp.org)
 final DateTime now = await NtpClient().now();
 
-// Direct fetch with full RFC 5905 telemetry (offset, RTT, stratum, etc.)
-final NtpResponse response = await NtpClient().query(samples: 3);
+// Custom server, UTC result, 3-sample burst with full telemetry
+final NtpResponse response = await NtpClient(
+  server: NtpServer.cloudflare.host,
+  timeout: 3,        // Seconds, per request
+  isUtc: true,
+).query(samples: 3);
+
+print('Offset: ${response.offset.inMilliseconds} ms');
 ```
 
-With `samples: N` the client takes up to N measurements and keeps the one with the lowest round-trip delay. The burst ends at the first failed measurement, so an unreachable server costs a single timeout.
-
-#### 🌐 Web Specific Configuration
-On the web, `NtpClient` reads the time from the Cloudflare trace endpoint (`https://www.cloudflare.com/cdn-cgi/trace`) by default. `server` and `port` are ignored.
-
-To use another endpoint, set `apiUrl`. Two things to know:
-
-- **The endpoint must allow cross-origin requests (CORS)**, otherwise the browser blocks the response.
-- Without `parseResponse`, the body is read by the built-in parser: RFC 1123 HTTP dates, Cloudflare trace (`ts=...`), Unix timestamps (seconds or milliseconds), and ISO-8601 strings (read as UTC when they carry no zone). The HTTP `Date` header is used as a last resort, but browsers only expose it cross-origin if the server sends `Access-Control-Expose-Headers: Date`.
-
-```dart
-import 'dart:convert';
-
-// A CORS-enabled endpoint understood by the built-in parser
-final time = await NtpClient(apiUrl: 'https://1.1.1.1/cdn-cgi/trace').now();
-
-// Your own backend, with a custom parser
-final customWebTime = await NtpClient(
-  apiUrl: 'https://api.example.com/time',
-  parseResponse: (response) {
-    return DateTime.parse(jsonDecode(response.body)['utc_datetime']);
-  },
-).now();
-```
-
-**Accuracy on the web.** When the source reports whole seconds, the client assumes the middle of that second (+500 ms). This removes the systematic half-second lag and keeps the error within ± 0.5 s. For better accuracy, point `apiUrl` to an endpoint that returns milliseconds: sub-second values are used as they are, and so is anything returned by a custom `parseResponse`.
-
-`apiUrl` and `parseResponse` are ignored on native platforms, where the time always comes from `server` over UDP.
+> [!TIP]
+> **Multi-sample bursts (`samples: N`)**: the client takes up to N measurements and keeps the one with the lowest round-trip delay, which is the most accurate. The burst ends at the first failed measurement, so an unreachable server costs a single timeout.
 
 ---
 
-### 2️⃣ Synchronized & Cached Time (Recommended)
-Use `AccurateTime` to maintain a synced clock without spamming network requests. It measures the offset between the server and the device clock once, then answers from that cache until `syncInterval` has passed.
+## ⚡ Cached Time with `AccurateTime`
 
-**Configure once at startup (optional):**
+`AccurateTime` keeps a synchronized clock without spamming the network. It measures the offset between the server and the device clock once, then answers from that cache until `syncInterval` has passed.
+
+### 1. Configure Once
+
+Optional. Call it at startup to set the defaults of every later call:
+
 ```dart
 AccurateTime.configure(
-  server: NtpServer.cloudflare,
-  fallbackServers: [NtpServer.google, NtpServer.apple],
-  customFallbackServers: ['ntp.example.org'],
-  samples: 3,
-  syncInterval: const Duration(minutes: 15),
-  // Web only:
-  apiUrl: 'https://api.example.com/time',
+  server: NtpServer.cloudflare,                          // Primary server
+  fallbackServers: [NtpServer.google, NtpServer.apple],  // Tried in order on failure
+  customFallbackServers: ['ntp.example.org'],            // Raw hostnames
+  samples: 3,                                            // Lowest-RTT filtering
+  timeout: 4,                                            // Seconds, per request
+  syncInterval: const Duration(minutes: 15),             // Default: 60 minutes
+  retryCooldown: const Duration(seconds: 30),            // Default: 15 seconds
+  apiUrl: 'https://api.example.com/time',                // Web only
 );
 ```
 
-**Async (checks cache, syncs if needed):**
+### 2. Async and Sync Reads
+
 ```dart
-// Uses the configured servers (Google NTP by default)
+// Async: checks the cache, synchronizes if needed
 final DateTime now = await AccurateTime.now();
 
-// Per-call arguments override the configuration
-final DateTime strictTime = await AccurateTime.now(
+// Sync: returns at once, synchronizes in the background if needed
+final DateTime instant = AccurateTime.nowSync();
+
+// ISO 8601 string (UTC by default)
+final String iso = await AccurateTime.nowToIsoString();
+
+// Force a new measurement, ignoring a fresh cache
+final DateTime fresh = await AccurateTime.now(forceRefresh: true);
+```
+
+### 3. Failover Servers
+
+Arguments passed to a call override the configuration for that call:
+
+```dart
+final DateTime now = await AccurateTime.now(
   server: NtpServer.cloudflare,
   fallbackServers: [NtpServer.google, NtpServer.apple],
   samples: 3,
-  forceRefresh: true,
-  allowFallback: false,
 );
 ```
 
-> The server arguments only choose the source contacted **when a synchronization is needed**. The cache is shared: a fresh cache is returned whatever server is named.
+> [!NOTE]
+> **The cache is shared.** The server arguments only choose the source contacted when a synchronization is needed: a fresh cache is returned whatever server is named. Use `forceRefresh: true` to measure against a specific server.
 
-**Sync (returns cache immediately, syncs in background):**
-```dart
-final DateTime now = AccurateTime.nowSync();
-```
+### 4. Fallback vs Strict Mode
 
-**Fallback vs strict mode:**
 ```dart
 // Default: if no server answers, returns the device time plus the last known offset
 final DateTime bestEffort = await AccurateTime.now();
@@ -169,24 +189,18 @@ final DateTime bestEffort = await AccurateTime.now();
 // Strict: returns only a time backed by a successful synchronization, throws otherwise
 final DateTime trusted = await AccurateTime.now(allowFallback: false);
 
-// Or check it yourself
-if (AccurateTime.isSynchronized) { /* ... */ }
+// Or check it yourself before trusting a value
+if (AccurateTime.isSynchronized) {
+  // Fresh sync, consistent with the device clocks
+}
 ```
 
-**Sync interval and retry cooldown:**
-```dart
-AccurateTime.syncInterval = const Duration(minutes: 15);  // default: 60 minutes
-AccurateTime.retryCooldown = const Duration(seconds: 30); // default: 15 seconds
-```
-
-**Clear Cache:**
-```dart
-AccurateTime.clearCache();
-```
+After a failed synchronization, new attempts wait for `retryCooldown` (15 seconds by default), so an offline app does not hammer the network.
 
 ---
 
-### 3️⃣ Full NTP Telemetry (`NtpResponse`)
+## 📊 Full NTP Telemetry
+
 Inspect detailed network and clock diagnostics via `AccurateTime.query()` or `NtpClient().query()`:
 
 ```dart
@@ -195,67 +209,156 @@ final NtpResponse telemetry = await AccurateTime.query(samples: 3);
 print('Accurate Time: ${telemetry.dateTime}');
 print('Clock Offset:  ${telemetry.offset.inMilliseconds} ms');
 print('Net RTT Delay: ${telemetry.roundTripDelay.inMilliseconds} ms');
+print('Server:        ${telemetry.server}');
 print('Stratum:       ${telemetry.stratum} (Ref: ${telemetry.referenceId})');
 ```
 
-`stratum` is `0` (unspecified) when the time did not come from an NTP server: on the web (`referenceId: 'WEB'`) and for a restored offset (`referenceId: 'CACH'`).
+### Properties of `NtpResponse`
+
+| Property | Type | Description |
+|---|---|---|
+| `dateTime` | `DateTime` | Latency-compensated accurate time. |
+| `offset` | `Duration` | Measured clock offset (`serverTime - localTime`). |
+| `roundTripDelay` | `Duration` | Net round-trip network delay. |
+| `server` | `String` | Hostname or API URL that answered. |
+| `stratum` | `int` | Server stratum (`1` = primary reference, `2`–`15` = secondary, `0` = not an NTP source). |
+| `leapIndicator` | `int` | Leap second warning (`0` none, `1` = +1 s, `2` = -1 s). |
+| `referenceId` | `String?` | Reference ID (e.g. `'GOOG'`, `'GPS'`, or an IPv4 address). |
+| `rootDelay` | `Duration` | Total round-trip delay to the primary reference source. |
+| `rootDispersion` | `Duration` | Maximum error relative to the primary reference source. |
+
+`NtpResponse` compares by value and has a `copyWith()`.
 
 ---
 
-### 4️⃣ Live Clock Stream & Clock Change Detection
-Build real-time UIs and find out when the device clock is changed:
+## ⏰ Live Clock Stream
+
+Emit the accurate time at a fixed interval for clocks, countdowns, and TOTP timers:
 
 ```dart
-// Emit accurate time every second
-AccurateTime.stream(interval: const Duration(seconds: 1), isUtc: true).listen((utcNow) {
+final subscription = AccurateTime.stream(
+  interval: const Duration(seconds: 1),
+  isUtc: true,
+).listen((utcNow) {
   print('Live UTC Tick: $utcNow');
 });
 
+// Later
+await subscription.cancel();
+```
+
+The first value is synchronized over the network; the following ones come from the cache, which is refreshed in the background when needed.
+
+---
+
+## 🚨 Clock Change Detection
+
+Find out when the user (or the system) changes the device clock:
+
+```dart
 // Emits once per confirmed change, with the amount the clock moved
 AccurateTime.onClockTampered.listen((Duration change) {
-  print('⚠️ Device clock moved by ${change.inSeconds}s');
+  final direction = change.isNegative ? 'back' : 'forward';
+  print('⚠️ Device clock moved $direction by ${change.abs()}');
 });
+
+// Or poll the current state
+final bool tampered = AccurateTime.isTampered;        // Proven backward change
+final bool trusted  = AccurateTime.isSynchronized;    // Time can be trusted now
 ```
 
 Every read cross-checks the device clock against a monotonic clock:
 
 | What happened | Returned time | `isSynchronized` | `isTampered` | `onClockTampered` |
-|:--------------|:--------------|:----------------:|:------------:|:------------------|
-| Clock moved **backwards** | Stays correct (recomputed from the monotonic clock, no network needed) | `true` | `true` until the next sync | Emits on the first read |
-| Clock moved **forwards** | Corrected by the next sync | `false` until the next sync | `false` | Emits after the next successful sync |
-| Device **suspended** (sleep) | Unaffected | `false` until the next sync | `false` | Nothing |
+|---|---|:---:|:---:|---|
+| Clock moved **backwards** | Stays correct, recomputed without network | `true` | `true` until next sync | Emits on the first read |
+| Clock moved **forwards** | Corrected by the next sync | `false` until next sync | `false` | Emits after the next successful sync |
+| Device **suspended** (sleep) | Unaffected | `false` until next sync | `false` | Nothing |
 
-A clock moved forwards and a suspended device look identical from inside the app (on Android and Linux the monotonic clock stops during sleep), so only a new synchronization can tell them apart. **While offline, a forward change therefore goes undetected** and `now()` keeps returning the device time plus the last offset. If that is not acceptable, use `now(allowFallback: false)` or check `isSynchronized` before trusting the time.
+> [!WARNING]
+> **Forward changes need the network.** A clock moved forwards and a suspended device look identical from inside the app (on Android and Linux the monotonic clock stops during sleep), so only a new synchronization can tell them apart. While offline such a change goes undetected and `now()` keeps returning the device time plus the last offset. For rewards, licenses, and anything a user could cheat, use `now(allowFallback: false)` or check `isSynchronized`.
 
-Differences below 2 seconds (plus 0.05% of the time elapsed since the last sync, to allow for clock drift) are tolerated and not reported.
+> [!NOTE]
+> Differences below 2 seconds (plus 0.05% of the time elapsed since the last sync, to allow for clock drift) are tolerated and not reported.
 
 ---
 
-### 5️⃣ Offline Cold-Boot Cache Persistence
-Hydrate a previously saved offset (e.g. from `SharedPreferences`) so `nowSync()` is accurate from the first frame:
+## 🔋 Offline Startup
+
+Restore a previously saved offset so `nowSync()` is accurate from the first frame, even before the first synchronization completes:
 
 ```dart
-// After a successful sync, persist the offset
+// After a successful sync, persist the offset (here with shared_preferences)
 if (AccurateTime.isSynchronized) {
   await prefs.setInt('ntp_offset_us', AccurateTime.cachedOffset!.inMicroseconds);
 }
 
-// On app startup
-AccurateTime.restoreCache(offset: Duration(microseconds: savedOffsetUs));
+// On app startup, before anything else
+final savedOffsetUs = prefs.getInt('ntp_offset_us');
+if (savedOffsetUs != null) {
+  AccurateTime.restoreCache(offset: Duration(microseconds: savedOffsetUs));
+}
 ```
 
-A restored offset is **provisional**: the device clock may have been changed while the app was closed, so `isSynchronized` stays `false` and the first `now()` (or the background sync started by `nowSync()`) still contacts the network. If the device is offline, the restored offset keeps being used.
+> [!NOTE]
+> **A restored offset is provisional.** The device clock may have been changed while the app was closed, so `isSynchronized` stays `false` and the first `now()` (or the background sync started by `nowSync()`) still contacts the network. If the device is offline, the restored offset keeps being used.
 
 ---
 
-### 6️⃣ Error Handling
+## 🌐 Web & WASM
+
+Browsers cannot open UDP sockets, so on the web the time is read from an HTTP endpoint. By default that is the Cloudflare trace endpoint (`https://www.cloudflare.com/cdn-cgi/trace`); `server` and `port` are ignored.
+
+```dart
+import 'dart:convert';
+
+// Another endpoint understood by the built-in parser
+final time = await NtpClient(apiUrl: 'https://1.1.1.1/cdn-cgi/trace').now();
+
+// Your own backend, with a custom parser
+final custom = await NtpClient(
+  apiUrl: 'https://api.example.com/time',
+  parseResponse: (response) {
+    final json = jsonDecode(response.body) as Map<String, dynamic>;
+    return DateTime.parse(json['utc_datetime'] as String);
+  },
+).now();
+
+// The same settings for AccurateTime
+AccurateTime.configure(apiUrl: 'https://api.example.com/time');
+```
+
+### Built-in Response Formats
+
+Without `parseResponse`, the response body is read as one of these formats:
+
+| Format | Example |
+|---|---|
+| RFC 1123 HTTP date | `Wed, 14 Oct 2026 08:00:00 GMT` |
+| Cloudflare trace | `ts=1760428800.123` |
+| Unix timestamp (seconds or milliseconds) | `1760428800` · `1760428800123` |
+| ISO-8601 (read as UTC when it has no zone) | `2026-10-14T08:00:00.500Z` |
+| HTTP `Date` header (last resort) | `Date: Wed, 14 Oct 2026 08:00:00 GMT` |
+
+> [!WARNING]
+> **The endpoint must allow cross-origin requests (CORS)**, otherwise the browser blocks the response. The `Date` header is only readable cross-origin if the server also sends `Access-Control-Expose-Headers: Date`.
+
+> [!NOTE]
+> **Accuracy on the web is about ± 0.5 s.** HTTP time sources usually report whole seconds; the client then assumes the middle of that second (+500 ms), which removes the systematic half-second lag. For better accuracy, point `apiUrl` to an endpoint that returns milliseconds: sub-second values are used as they are, and so is the result of a custom `parseResponse`.
+
+`apiUrl` and `parseResponse` are ignored on native platforms, where the time always comes from `server` over UDP.
+
+---
+
+## 🧯 Error Handling
+
 Every error thrown by the package is an `NtpException`:
 
 ```dart
 try {
   final response = await NtpClient().query();
 } on NtpKissOfDeathException catch (e) {
-  print('The server refuses to serve us: ${e.code}'); // RATE, DENY, RSTR...
+  print('The server refuses to serve us: ${e.code}');   // RATE, DENY, RSTR...
 } on NtpTimeoutException catch (e) {
   print('No answer within ${e.duration}');
 } on NtpException catch (e) {
@@ -263,123 +366,169 @@ try {
 }
 ```
 
-`NtpTimeoutException` also implements `TimeoutException`, and `NtpException` implements `Exception`, so handlers written for earlier versions keep working.
-
----
-
-## 📘 API Reference
-
-### `NtpServer`
-An enum containing popular, highly reliable NTP servers. `host` returns the hostname:
-* `NtpServer.google` (`'time.google.com'`)
-* `NtpServer.cloudflare` (`'time.cloudflare.com'`)
-* `NtpServer.facebook` (`'time.facebook.com'`)
-* `NtpServer.microsoft` (`'time.windows.com'`)
-* `NtpServer.apple` (`'time.apple.com'`)
-* `NtpServer.nist` (`'time.nist.gov'`)
-* `NtpServer.pool` (`'pool.ntp.org'`)
-
----
-
-### `NtpClient`
-The core client for fetching time directly.
-
-| Parameter / Method | Type | Description | Default |
-|:----------|:-----|:------------|:--------|
-| `server` | `String` | NTP server hostname or IP (Mobile/Desktop) | `'pool.ntp.org'` |
-| `port` | `int` | NTP Port (Mobile/Desktop) | `123` |
-| `timeout` | `int` | Timeout of a single request, in seconds | `5` |
-| `isUtc` | `bool` | Return UTC (`true`) or Local (`false`) | `false` |
-| `apiUrl` | `String?` | CORS-enabled time API URL (**Web Only**) | `null` (Cloudflare trace) |
-| `parseResponse`| `Function?` | Parser callback for `apiUrl` (**Web Only**) | `null` (built-in parser) |
-| `endpoint` | `String` | The source actually queried (`host:port` or URL) | — |
-| `now()` | `Future<DateTime>` | Fetches accurate latency-compensated `DateTime` | — |
-| `query({int samples = 1})` | `Future<NtpResponse>` | Fetches full RFC 5905 telemetry with optional multi-sample filtering | — |
-
----
-
-### `NtpResponse`
-Telemetry returned by `NtpClient().query()` and `AccurateTime.query()`:
-
-| Field | Type | Description |
-|:------|:-----|:------------|
-| `dateTime` | `DateTime` | Latency-compensated accurate time |
-| `offset` | `Duration` | Measured clock offset (`serverTime - localTime`) |
-| `roundTripDelay` | `Duration` | Net round-trip network delay |
-| `server` | `String` | Responding server hostname or API URL |
-| `stratum` | `int` | Server stratum level (`1` = primary reference, `0` = not an NTP source) |
-| `leapIndicator` | `int` | Leap second warning indicator (`0`, `1`, or `2`) |
-| `referenceId` | `String?` | Reference ID (e.g. `'GOOG'`, `'LOCL'`, or IPv4) |
-| `rootDelay` | `Duration` | Total round-trip delay to primary reference source |
-| `rootDispersion` | `Duration` | Maximum error relative to primary reference source |
-
-`NtpResponse` compares by value and has a `copyWith()`.
-
----
-
-### `AccurateTime`
-Singleton helper for caching, failover, streaming, and clock change detection:
-
-| Method / Getter | Description |
-|:-------|:------------|
-| `configure({NtpServer? server, String? customServer, List<NtpServer>? fallbackServers, List<String>? customFallbackServers, int? port, int? timeout, int? samples, String? apiUrl, parseResponse, Duration? syncInterval, Duration? retryCooldown})` | Sets the defaults used by every call. Omitted arguments keep their value. |
-| `now({bool isUtc = false, NtpServer? server, String? customServer, List<NtpServer>? fallbackServers, int? port, int? timeout, int? samples, bool forceRefresh = false, bool allowFallback = true})` | Returns `Future<DateTime>`. Syncs if the cache is missing, expired, no longer trusted, or force-refreshed. |
-| `query({bool isUtc = false, NtpServer? server, String? customServer, List<NtpServer>? fallbackServers, int? port, int? timeout, int? samples, bool forceRefresh = false})` | Returns `Future<NtpResponse>` with full RFC 5905 telemetry. Throws if it has to sync and cannot. |
-| `nowSync({bool isUtc = false, NtpServer? server, String? customServer, List<NtpServer>? fallbackServers, int? port, int? timeout, int? samples})` | Returns `DateTime` immediately. Triggers a background sync if needed. |
-| `stream({Duration interval = const Duration(seconds: 1), bool isUtc = false, ...})` | Emits accurate `DateTime` ticks periodically. |
-| `nowToIsoString({...})` | Returns accurate time formatted as an ISO 8601 string (UTC by default). |
-| `restoreCache({required Duration offset, DateTime? syncTime})` | Hydrates a provisional offset for offline-first cold startup. |
-| `syncInterval` / `setSyncInterval(Duration)` | Maximum age of a sync before a new one is required (default 60m). |
-| `retryCooldown` / `setRetryCooldown(Duration)` | Wait after a failed sync before retrying (default 15s). |
-| `clearCache()` | Clears cached offset, telemetry, failure state, and discards in-flight syncs. |
-| `cachedOffset` / `lastSyncDetails` | Current `Duration?` offset (`null` until measured or restored) and `NtpResponse?` telemetry. |
-| `isSynchronized` | `true` when the time is backed by a sync that is fresh and consistent with the device clocks. |
-| `isTampered` / `onClockTampered` | Proven backward clock change since the last sync / stream of confirmed clock changes. |
-| `lastSyncTime` / `lastFailedAttempt` | Timestamps of last successful or failed synchronization. |
-
----
-
-### Exceptions
-
-| Type | Thrown when |
-|:-----|:------------|
+| Exception | Thrown when |
+|---|---|
 | `NtpException` | Base class: DNS failure, socket error, HTTP error status, unreadable response, unsynchronized server. `cause` holds the underlying error. |
 | `NtpTimeoutException` | The source did not answer within `timeout`. Also a `TimeoutException`. |
 | `NtpKissOfDeathException` | The server answered with a Kiss-o'-Death packet. `code` holds the kiss code. |
 
----
+`NtpException` implements `Exception` and `NtpTimeoutException` implements `TimeoutException`, so handlers written for earlier versions keep working.
 
-## 🔄 Migrating from 1.5.x
-
-No code change is required. A few behaviours are different:
-
-- After a failed first sync `AccurateTime.cachedOffset` is `null`, no longer `Duration.zero`.
-- `restoreCache()` no longer counts as a synchronization: the first `now()` still contacts the network.
-- `isTampered` only reports proven (backward) changes; use `isSynchronized` to know whether the time can be trusted right now.
-- `now(allowFallback: false)` also throws during the retry cooldown, instead of returning the device time.
-- A multi-sample burst ends at the first failed sample.
-- On the web the default endpoint is Cloudflare trace, and `stratum` is `0`.
-- `NtpServer.url`, `AccurateTime.lastSyncTimeOrNull`, and the `package:ntp_dart/models/...` import paths are deprecated in favour of `NtpServer.host`, `AccurateTime.lastSyncTime`, and `package:ntp_dart/ntp_dart.dart`.
-
-See the [changelog](CHANGELOG.md) for the full list.
+> [!TIP]
+> `AccurateTime.now()` does not throw by default: it falls back to the device time. Pass `allowFallback: false` to get these exceptions instead. `AccurateTime.nowSync()` never throws; a failed background sync is reported by `AccurateTime.lastFailedAttempt`.
 
 ---
 
-## 💡 Use Cases
+## 🔄 Migration Guide (v1.5.x ➔ v1.6.x)
 
-- 🔐 **Authentication & TOTP:** Validate JWTs and generate 2FA codes with server-grade accuracy.
-- 🎰 **Gaming & Contests:** Guard daily rewards with `now(allowFallback: false)` and react to clock changes via `onClockTampered`.
-- ⏱️ **Live Auctions & Flash Sales:** Drive synchronized countdowns using `AccurateTime.stream()`.
-- 📜 **Financial & Audit Trails:** Consistent timestamps and stratum telemetry across distributed devices.
+No code change is required to upgrade. A few behaviours are different:
+
+| Behaviour | v1.5.x | v1.6.x |
+|---|---|---|
+| `cachedOffset` after a failed first sync | `Duration.zero` | `null` |
+| `restoreCache()` | Counted as a fresh sync for the whole `syncInterval` | Provisional: the first `now()` still contacts the network |
+| `isTampered` | `true` on any divergence, including device sleep | `true` only for a proven backward change; use `isSynchronized` for trust |
+| `onClockTampered` | One event per read while diverged | One event per confirmed change |
+| `now(allowFallback: false)` during the retry cooldown | Returned the device time | Throws `NtpException` |
+| Multi-sample burst with a failing sample | Kept sending, one timeout per sample | Ends at the first failure |
+| Default web endpoint | Postman Echo (blocked by CORS) | Cloudflare trace |
+| `stratum` on the web | `1` | `0` (not an NTP source) |
+| Minimum Dart SDK | `3.1.2` (declared) | `3.4.0` |
+
+### Deprecated APIs
+
+| Deprecated | Use instead |
+|---|---|
+| `NtpServer.url` | `NtpServer.host` |
+| `AccurateTime.lastSyncTimeOrNull` | `AccurateTime.lastSyncTime` |
+| `import 'package:ntp_dart/models/...'` | `import 'package:ntp_dart/ntp_dart.dart'` |
+
+The deprecated APIs keep working and will be removed in 2.0.0. See the [changelog](CHANGELOG.md) for the full list of changes.
 
 ---
 
-## 🤝 Contributing
+## 📄 API Reference
 
-We welcome contributions! Please check the [issues](https://github.com/enzo-desimone/ntp_dart/issues) or submit a [PR](https://github.com/enzo-desimone/ntp_dart/pulls).
+### `NtpServer` Enum
+
+| Value | `host` |
+|---|---|
+| `NtpServer.google` | `time.google.com` |
+| `NtpServer.cloudflare` | `time.cloudflare.com` |
+| `NtpServer.facebook` | `time.facebook.com` |
+| `NtpServer.microsoft` | `time.windows.com` |
+| `NtpServer.apple` | `time.apple.com` |
+| `NtpServer.nist` | `time.nist.gov` |
+| `NtpServer.pool` | `pool.ntp.org` |
+
+### `NtpClient`
+
+| Parameter / Method | Type | Description | Default |
+|---|---|---|---|
+| `server` | `String` | NTP server hostname or IP (native platforms). | `'pool.ntp.org'` |
+| `port` | `int` | NTP port (native platforms). | `123` |
+| `timeout` | `int` | Timeout of a single request, in seconds. | `5` |
+| `isUtc` | `bool` | Return UTC (`true`) or local time (`false`). | `false` |
+| `apiUrl` | `String?` | CORS-enabled time API URL (**web only**). | Cloudflare trace |
+| `parseResponse` | `Function?` | Parser callback for `apiUrl` (**web only**). | Built-in parser |
+| `endpoint` | `String` | The source actually queried (`host:port` or URL). | n/a |
+| `now()` | `Future<DateTime>` | Fetches the latency-compensated time. | n/a |
+| `query({samples})` | `Future<NtpResponse>` | Fetches the time with full telemetry and optional multi-sample filtering. | `samples: 1` |
+
+### `AccurateTime` Static Methods
+
+| Method | Return Type | Description |
+|---|---|---|
+| `configure({...})` | `void` | Sets the servers, port, timeout, samples, intervals, and web endpoint used by every call. Omitted arguments keep their value. |
+| `now({...})` | `Future<DateTime>` | Returns the accurate time. Syncs if the cache is missing, expired, no longer trusted, or `forceRefresh` is `true`. |
+| `nowSync({...})` | `DateTime` | Returns the accurate time at once. Starts a background sync if needed. |
+| `query({...})` | `Future<NtpResponse>` | Returns the accurate time with full telemetry. Throws if it has to sync and cannot. |
+| `stream({interval, ...})` | `Stream<DateTime>` | Emits the accurate time periodically. |
+| `nowToIsoString({...})` | `Future<String>` | Returns the accurate time as an ISO 8601 string (UTC by default). |
+| `restoreCache({offset, syncTime})` | `void` | Restores a provisional offset for offline-first startup. |
+| `clearCache()` | `void` | Clears the offset, telemetry, and failure state, and discards in-flight syncs. |
+| `setSyncInterval(duration)` | `void` | Same as assigning `syncInterval`. |
+| `setRetryCooldown(duration)` | `void` | Same as assigning `retryCooldown`. |
+
+The reading methods accept `isUtc`, `server`, `customServer`, `fallbackServers`, `port`, `timeout`, and `samples`. `now()` and `nowToIsoString()` also accept `forceRefresh` and `allowFallback`; `query()` accepts `forceRefresh`.
+
+### `AccurateTime` Properties
+
+| Property | Type | Description |
+|---|---|---|
+| `isSynchronized` | `bool` | `true` when the time is backed by a sync that is fresh and consistent with the device clocks. |
+| `isTampered` | `bool` | `true` when a backward clock change was proven since the last sync. |
+| `onClockTampered` | `Stream<Duration>` | Confirmed clock changes (positive = forward, negative = backward). |
+| `cachedOffset` | `Duration?` | Offset applied to the device clock, `null` until measured or restored. |
+| `lastSyncDetails` | `NtpResponse?` | Telemetry of the last successful sync. |
+| `lastSyncTime` | `DateTime?` | Local time of the last successful sync. |
+| `lastFailedAttempt` | `DateTime?` | Local time of the last failed sync. |
+| `syncInterval` | `Duration` | Maximum age of a sync before a new one is required (default 60 minutes). Settable. |
+| `retryCooldown` | `Duration` | Wait after a failed sync before retrying (default 15 seconds). Settable. |
 
 ---
 
-<div align="center">
+## 🆚 Platform & Feature Matrix
+
+| Capability | Android | iOS | macOS | Windows | Linux | Web & WASM |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Transport** | UDP | UDP | UDP | UDP | UDP | HTTP |
+| **Typical Accuracy** | a few ms | a few ms | a few ms | a few ms | a few ms | ± 0.5 s |
+| **Offset Cache & Auto-Resync** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Multi-Sample Lowest-RTT Filtering** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Multi-Server Failover** | ✅ | ✅ | ✅ | ✅ | ✅ | One endpoint |
+| **RFC 5905 Telemetry (stratum, root delay)** | ✅ | ✅ | ✅ | ✅ | ✅ | Offset & RTT |
+| **Clock Change Detection** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Live Clock Stream** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Offline Offset Restore** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+---
+
+## 🏆 Comparison with Legacy `ntp` Packages
+
+| Capability | `ntp_dart` | Legacy `ntp` Package | Device `DateTime.now()` |
+|---|:---:|:---:|:---:|
+| **Android, iOS, macOS, Windows, Linux** | ✅ | ✅ | ✅ |
+| **Web & WASM Support** | ✅ | ❌ (Throws `SocketException`) | ✅ |
+| **Zero `intl` Version Conflicts** | ✅ | ❌ | ✅ |
+| **Built-in Offset Cache & Auto-Sync** | ✅ | ❌ (Manual) | ❌ |
+| **System Clock Change Detection** | ✅ | ❌ | ❌ (Easily spoofed) |
+| **Multi-Server Failover & Lowest-RTT Filtering** | ✅ | ❌ | ❌ |
+| **RFC 5905 Anti-Spoofing & Year 2036 Rollover** | ✅ | ❌ | ❌ |
+
+---
+
+## ❓ Frequently Asked Questions (FAQ)
+
+### How do I get the real time in Flutter without trusting the device clock?
+Call `await AccurateTime.now()`. The package asks an NTP server for the time, stores the offset between the server and the device clock, and applies it to every later read. Use `AccurateTime.nowSync()` when you cannot `await`, for example inside `build`.
+
+### Does `ntp_dart` work on Flutter Web and WASM (`--wasm`)?
+Yes. The UDP client is isolated behind a conditional `dart.library.js_interop` import, and on the web the time is read from a CORS-enabled HTTP endpoint (Cloudflare trace by default). See [Web & WASM](#-web--wasm) for custom endpoints and accuracy.
+
+### How can I detect if the user changed the device date or time?
+Listen to `AccurateTime.onClockTampered`, or check `AccurateTime.isTampered` and `AccurateTime.isSynchronized`. To block cheating on daily rewards, trials, or countdowns, read the time with `AccurateTime.now(allowFallback: false)`: it only returns a value backed by a real synchronization and throws otherwise. See [Clock Change Detection](#-clock-change-detection).
+
+### How accurate is the time?
+Over UDP the result is typically within a few milliseconds of the server on a stable connection, and `samples: 3` filters out slow, less accurate measurements. On the web the accuracy is about ± 0.5 s, because HTTP time sources report whole seconds.
+
+### What happens when the device is offline?
+`AccurateTime.now()` returns the device time plus the last known offset, and retries after `retryCooldown`. `AccurateTime.isSynchronized` is `false` until a synchronization succeeds. Pass `allowFallback: false` if you prefer an exception.
+
+### Do I need any native setup or permission?
+The package is pure Dart, but the app must be allowed to use the network. On **Android**, release builds need `<uses-permission android:name="android.permission.INTERNET"/>` in `AndroidManifest.xml`. On **macOS**, sandboxed apps need the `com.apple.security.network.client` entitlement. iOS, Windows, and Linux need nothing. Networks that block UDP port 123 prevent NTP queries: handle it with the fallback or strict mode described above.
+
+### How often does it contact the server?
+Once when the cache is empty, then once every `syncInterval` (60 minutes by default), plus once whenever the device clock stops being consistent. Each synchronization sends one request per sample, and concurrent calls share the same synchronization.
+
+---
+
+## 🤝 Contributing & License
+
+Contributions, feature requests, and issues are always welcome! Feel free to check the [Issues](https://github.com/enzo-desimone/ntp_dart/issues) page.
+
+Released under the [MIT License](https://opensource.org/licenses/MIT).
+
+<p align="center">
   <sub>Built with ❤️ by <a href="https://github.com/enzo-desimone">Enzo De Simone</a></sub>
-</div>
+</p>

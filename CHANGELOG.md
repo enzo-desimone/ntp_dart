@@ -4,7 +4,7 @@
 
 A reliability release: it fixes the bugs found in a full audit of the package, reworks clock change detection, and reorganizes the code. No code change is required to upgrade, but a few behaviours are different: see **Behaviour changes** below.
 
-### Fixed
+### Fixes
 
 - **Web: the default endpoint did not work in browsers.** `postman-echo.com/time/now` sends no CORS headers, so every request was blocked, `NtpClient().now()` threw, and `AccurateTime.now()` silently returned the device time. The default is now the Cloudflare trace endpoint (`https://www.cloudflare.com/cdn-cgi/trace`), which allows cross-origin requests.
 - **Web: failover queried the same URL several times.** `server` and `fallbackServers` are ignored on the web, so every "fallback" repeated the same HTTP request. Sources are now deduplicated by the endpoint they really query (new `NtpBase.endpoint`).
@@ -31,7 +31,7 @@ A reliability release: it fixes the bugs found in a full audit of the package, r
 - The 2-second tolerance now grows by 0.05% of the time elapsed since the last sync, so the natural drift between the two clocks over a long `syncInterval` is not mistaken for a change.
 - **New `AccurateTime.isSynchronized`**: `true` when the returned time is backed by a network sync that is fresh and consistent with the device clocks.
 
-### Added
+### Features
 
 - **`AccurateTime.configure()`** sets the servers, port, timeout, samples, sync interval, retry cooldown, and the web `apiUrl`/`parseResponse` once for every call. Per-call arguments still override it. `customFallbackServers` accepts raw hostnames, which `fallbackServers` could not.
 - **Typed exceptions**: `NtpException` (with `message` and `cause`), `NtpTimeoutException` (also a `TimeoutException`, on every platform including DNS timeouts), and `NtpKissOfDeathException` (with the kiss `code`). They all implement `Exception`, so existing handlers keep working.
@@ -62,7 +62,7 @@ A reliability release: it fixes the bugs found in a full audit of the package, r
 
 - Sources moved to `lib/src/`. The protocol logic is now made of pure functions (`ntp_packet.dart`, `http_time_parser.dart`) tested without sockets, and the best-of-N sampling loop is shared by the UDP client, the HTTP client, and `NtpBase`.
 - The test suite was split by area and grew from 45 to 127 tests. `AccurateTime` is tested against simulated clocks, so clock changes, suspensions, and expirations are deterministic.
-- The example and the README were rewritten to match the behaviour above.
+- The example was rewritten, and the README was reorganized with a table of contents, a quick start, a migration guide, a platform matrix, and an FAQ.
 
 ## 1.5.2
 - Improved package description, `pub.dev` topics (`datetime`), comparison documentation, and dev dependencies.
