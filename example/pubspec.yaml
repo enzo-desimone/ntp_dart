@@ -1,0 +1,38 @@
+name: ntp_dart_example
+description: "Seven time servers race to answer, and your phone finds out if it is late: the example of ntp_dart."
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  ntp_dart:
+    path: ../
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+
+  # Both are under the SIL Open Font License: see fonts/OFL.txt.
+  fonts:
+    - family: Libre Franklin
+      fonts:
+        - asset: fonts/LibreFranklin-Medium.ttf
+          weight: 500
+        - asset: fonts/LibreFranklin-ExtraBold.ttf
+          weight: 800
+    - family: JetBrains Mono
+      fonts:
+        - asset: fonts/JetBrainsMono-Medium.ttf
+          weight: 500
+        - asset: fonts/JetBrainsMono-Bold.ttf
+          weight: 700

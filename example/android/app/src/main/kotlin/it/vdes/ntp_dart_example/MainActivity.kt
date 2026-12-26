@@ -1,0 +1,5 @@
+package it.vdes.ntp_dart_example
+
+import io.flutter.embedding.android.FlutterActivity
+
+class MainActivity : FlutterActivity()

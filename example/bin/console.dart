@@ -29,8 +29,10 @@ Future<void> _directQuery() async {
     print('Time:    ${response.dateTime}');
     print('Offset:  ${response.offset.inMilliseconds} ms');
     print('RTT:     ${response.roundTripDelay.inMilliseconds} ms');
-    print('Source:  ${response.server} (stratum ${response.stratum}, '
-        'ref ${response.referenceId})');
+    print(
+      'Source:  ${response.server} (stratum ${response.stratum}, '
+      'ref ${response.referenceId})',
+    );
   } on NtpKissOfDeathException catch (e) {
     print('The server refused the request: ${e.code}');
   } on NtpTimeoutException catch (e) {
@@ -104,9 +106,10 @@ Future<void> _clockChangesAndStream() async {
     print('The device clock was moved $direction by ${change.abs()}');
   });
 
-  await AccurateTime.stream(interval: const Duration(seconds: 1), isUtc: true)
-      .take(3)
-      .forEach((tick) => print('Tick: $tick'));
+  await AccurateTime.stream(
+    interval: const Duration(seconds: 1),
+    isUtc: true,
+  ).take(3).forEach((tick) => print('Tick: $tick'));
 
   print('Tampered:        ${AccurateTime.isTampered}');
   await subscription.cancel();

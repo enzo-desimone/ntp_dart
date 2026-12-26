@@ -1,6 +1,6 @@
 name: ntp_dart
 description: Cross-platform NTP & SNTP client for Dart & Flutter. Syncs true UTC time via UDP and Web HTTP with microsecond precision, offset caching, and clock tamper detection.
-version: 1.6.0
+version: 1.6.1
 homepage: https://github.com/enzo-desimone/ntp_dart
 repository: https://github.com/enzo-desimone/ntp_dart
 issue_tracker: https://github.com/enzo-desimone/ntp_dart/issues
@@ -14,8 +14,10 @@ topics:
   - security
 
 screenshots:
-  - description: "Cross-platform Flutter NTP client syncing true UTC time with microsecond precision and latency compensation."
+  - description: "NTP Dart: Cloudflare, Apple and Google race to tell the time, and your phone arrives 2.3 seconds late."
     path: example/ntp-dart.webp
+  - description: "The example: seven time servers race to answer, and you find out if your device is on time."
+    path: example/example.webp
 
 environment:
   sdk: ^3.4.0

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.1
+
+No changes to the code of the package.
+
+- **New documentation**: a shorter README, and separate guides for [AccurateTime](doc/accurate-time.md), [the changes of the clock](doc/clock-changes.md), [the servers and the web](doc/servers.md) and [the migration](doc/migration.md) from every 1.x version and from the `ntp` package.
+- **New example**: a race among seven time servers, that tells you if your device is late. It runs on all six platforms. The old one is still there, as [`example/bin/console.dart`](example/bin/console.dart).
+
 ## 1.6.0
 
 A reliability release: it fixes the bugs found in a full audit of the package, reworks clock change detection, and reorganizes the code. No code change is required to upgrade, but a few behaviours are different: see **Behaviour changes** below.
